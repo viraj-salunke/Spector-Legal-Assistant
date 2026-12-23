@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Specter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="glass">
+    <header><h1>Specter</h1><span>Know your rights under Indian law</span></header>
+    <section id="chat" aria-live="polite">
+      <div class="msg bot">Tell me what happened, and I’ll show you what the law says.</div>
+      <div id="chips">
+        <button>Someone stole my phone</button>
+        <button>How do I file an RTI?</button>
+        <button>A shop sold me a defective item</button>
+      </div>
+    </section>
+    <div id="bar">
+      <textarea id="question" rows="1" maxlength="1000" placeholder="Describe your situation..."></textarea>
+      <button id="ask" aria-label="Send">➤</button>
+    </div>
+    <small>General information, not legal advice. Emergency: call 112.</small>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
