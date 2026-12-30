@@ -11,8 +11,9 @@ store = PineconeVectorStore(
     embedding=GoogleGenerativeAIEmbeddings(
         model="gemini-embedding-001", output_dimensionality=768),
 )
-retriever = store.as_retriever(search_kwargs={"k": 10}).with_retry(
-    stop_after_attempt=4, wait_exponential_jitter=True)
+retriever = store.as_retriever(
+    search_kwargs={"k": 10, "filter": {"status": "active"}}
+).with_retry(stop_after_attempt=4, wait_exponential_jitter=True)
 reranker = PineconeRerank(model="bge-reranker-v2-m3", top_n=5)
 
 rewriter = ChatGoogleGenerativeAI(model="gemini-flash-lite-latest")

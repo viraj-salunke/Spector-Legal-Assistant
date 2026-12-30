@@ -1,0 +1,695 @@
+{
+  "std_code": "022",
+  "emergency_helplines": {
+    "legal_aid": [
+      "15100"
+    ],
+    "child_helpline": [
+      "1098"
+    ],
+    "consumer_helpline": [
+      "1915"
+    ],
+    "police_emergency": [
+      "100",
+      "112"
+    ],
+    "women_helpline": [
+      "103",
+      "022-22633333",
+      "022-22620111",
+      "181"
+    ],
+    "senior_citizen_infoline": [
+      "1090"
+    ],
+    "cyber_crime_helpline": [
+      "1930",
+      "022-26504008"
+    ],
+    "traffic_control_room": [
+      "022-24937755",
+      "022-24937746",
+      "022-24940303"
+    ],
+    "traffic_whatsapp": [
+      "8454999999"
+    ],
+    "main_control_room": [
+      "022-22621855",
+      "022-22621983",
+      "022-22625020",
+      "022-22641449",
+      "022-22620111"
+    ],
+    "railway_police_control_room": [
+      "022-23081725",
+      "022-23007476"
+    ]
+  },
+  "regional_control_rooms": {
+    "south_region": [
+      "022-23089857",
+      "022-23070505"
+    ],
+    "central_region": [
+      "022-23710505",
+      "022-23720505",
+      "022-23712081",
+      "022-24140909",
+      "022-23750503"
+    ],
+    "east_region": [
+      "022-25230893",
+      "022-25233588",
+      "022-25233534",
+      "022-25222121"
+    ],
+    "west_region": [
+      "022-26552195",
+      "022-26412021",
+      "022-26457900",
+      "022-26572299"
+    ],
+    "north_region": [
+      "022-28850918",
+      "022-28854643",
+      "022-28877544"
+    ]
+  },
+  "police_stations": [
+    {
+      "name": "Aarey",
+      "numbers": [
+        "022-29272485"
+      ]
+    },
+    {
+      "name": "Agripada",
+      "numbers": [
+        "022-23070532"
+      ]
+    },
+    {
+      "name": "Airport (Santacruz)",
+      "numbers": [
+        "022-26156309",
+        "022-26156921"
+      ]
+    },
+    {
+      "name": "Amboli",
+      "numbers": [
+        "022-26762001",
+        "022-26762002"
+      ]
+    },
+    {
+      "name": "Andheri",
+      "numbers": [
+        "022-26831562"
+      ]
+    },
+    {
+      "name": "Antop Hill",
+      "numbers": [
+        "022-24071784",
+        "022-24074447"
+      ]
+    },
+    {
+      "name": "Azad Maidan",
+      "numbers": [
+        "022-22620697",
+        "022-22678115"
+      ]
+    },
+    {
+      "name": "Bandra",
+      "numbers": [
+        "022-26423122"
+      ]
+    },
+    {
+      "name": "Bandra Kurla Complex (B.K.C.)",
+      "numbers": [
+        "022-26504481",
+        "022-26504482"
+      ]
+    },
+    {
+      "name": "Bangur Nagar",
+      "numbers": [
+        "022-28769390",
+        "022-28769391"
+      ]
+    },
+    {
+      "name": "Bhandup",
+      "numbers": [
+        "022-25952171",
+        "022-25961971"
+      ]
+    },
+    {
+      "name": "Bhoiwada",
+      "numbers": [
+        "022-24144220"
+      ]
+    },
+    {
+      "name": "Borivali",
+      "numbers": [
+        "022-28930145"
+      ]
+    },
+    {
+      "name": "Byculla",
+      "numbers": [
+        "022-23755264"
+      ]
+    },
+    {
+      "name": "Charkop",
+      "numbers": [
+        "022-28676581"
+      ]
+    },
+    {
+      "name": "Chembur",
+      "numbers": [
+        "022-25232044",
+        "022-25221613"
+      ]
+    },
+    {
+      "name": "Chunabhatti",
+      "numbers": [
+        "022-24050084",
+        "022-24050086"
+      ]
+    },
+    {
+      "name": "Colaba",
+      "numbers": [
+        "022-22043702",
+        "022-22856817"
+      ]
+    },
+    {
+      "name": "Cuffe Parade",
+      "numbers": [
+        "022-22188009",
+        "022-22180588"
+      ]
+    },
+    {
+      "name": "Cyber Police Station (BKC / Main)",
+      "numbers": [
+        "022-26504008"
+      ]
+    },
+    {
+      "name": "D.B. Marg",
+      "numbers": [
+        "022-23867873",
+        "022-23870181"
+      ]
+    },
+    {
+      "name": "D.N. Nagar",
+      "numbers": [
+        "022-26304002",
+        "022-26303893"
+      ]
+    },
+    {
+      "name": "Dadar",
+      "numbers": [
+        "022-24227229"
+      ]
+    },
+    {
+      "name": "Dahisar",
+      "numbers": [
+        "022-28284024",
+        "022-28971654"
+      ]
+    },
+    {
+      "name": "Deonar",
+      "numbers": [
+        "022-25568682"
+      ]
+    },
+    {
+      "name": "Dharavi",
+      "numbers": [
+        "022-24073988",
+        "022-24074368"
+      ]
+    },
+    {
+      "name": "Dindoshi",
+      "numbers": [
+        "022-28770781",
+        "022-28786300"
+      ]
+    },
+    {
+      "name": "Dongri",
+      "numbers": [
+        "022-23752418"
+      ]
+    },
+    {
+      "name": "Gamdevi",
+      "numbers": [
+        "022-23841793",
+        "022-23803505"
+      ]
+    },
+    {
+      "name": "Ghatkopar",
+      "numbers": [
+        "022-25153543"
+      ]
+    },
+    {
+      "name": "Gorai",
+      "numbers": [
+        "022-28450763"
+      ]
+    },
+    {
+      "name": "Goregaon",
+      "numbers": [
+        "022-28721900",
+        "022-28723252"
+      ]
+    },
+    {
+      "name": "Govandi",
+      "numbers": [
+        "022-25562172",
+        "022-25562173"
+      ]
+    },
+    {
+      "name": "J.J. Marg (Sir J.J. Marg)",
+      "numbers": [
+        "022-23748200"
+      ]
+    },
+    {
+      "name": "Jogeshwari",
+      "numbers": [
+        "022-28221672",
+        "022-28210763"
+      ]
+    },
+    {
+      "name": "Juhu",
+      "numbers": [
+        "022-26184432",
+        "022-26183856"
+      ]
+    },
+    {
+      "name": "Kalachowki",
+      "numbers": [
+        "022-23757357"
+      ]
+    },
+    {
+      "name": "Kandivali",
+      "numbers": [
+        "022-28056603"
+      ]
+    },
+    {
+      "name": "Kanjurmarg",
+      "numbers": [
+        "022-25782636",
+        "022-25782637"
+      ]
+    },
+    {
+      "name": "Kasturba Marg",
+      "numbers": [
+        "022-28066158",
+        "022-28654014"
+      ]
+    },
+    {
+      "name": "Khar",
+      "numbers": [
+        "022-26498645",
+        "022-26496030"
+      ]
+    },
+    {
+      "name": "Kherwadi",
+      "numbers": [
+        "022-26570877"
+      ]
+    },
+    {
+      "name": "Kurar",
+      "numbers": [
+        "022-28402911"
+      ]
+    },
+    {
+      "name": "Kurla",
+      "numbers": [
+        "022-26509024",
+        "022-26500478"
+      ]
+    },
+    {
+      "name": "L.T. Marg",
+      "numbers": [
+        "022-22080303",
+        "022-22069230"
+      ]
+    },
+    {
+      "name": "M.H.B. Colony",
+      "numbers": [
+        "022-28677402",
+        "022-28679323"
+      ]
+    },
+    {
+      "name": "M.I.D.C.",
+      "numbers": [
+        "022-28394205",
+        "022-28368352"
+      ]
+    },
+    {
+      "name": "M.R.A. Marg",
+      "numbers": [
+        "022-22620759"
+      ]
+    },
+    {
+      "name": "Mahim",
+      "numbers": [
+        "022-24456237",
+        "022-24453833"
+      ]
+    },
+    {
+      "name": "Malabar Hill",
+      "numbers": [
+        "022-23635517",
+        "022-23635513"
+      ]
+    },
+    {
+      "name": "Malad",
+      "numbers": [
+        "022-28821147"
+      ]
+    },
+    {
+      "name": "Malwani",
+      "numbers": [
+        "022-28827557"
+      ]
+    },
+    {
+      "name": "Mankhurd",
+      "numbers": [
+        "022-25554511"
+      ]
+    },
+    {
+      "name": "Marine Drive",
+      "numbers": [
+        "022-22880265"
+      ]
+    },
+    {
+      "name": "Matunga",
+      "numbers": [
+        "022-24014732"
+      ]
+    },
+    {
+      "name": "Meghwadi",
+      "numbers": [
+        "022-28210860",
+        "022-28210819"
+      ]
+    },
+    {
+      "name": "Mulund",
+      "numbers": [
+        "022-25684535"
+      ]
+    },
+    {
+      "name": "Mumbai Sagari - 1",
+      "numbers": [
+        "022-24440396"
+      ]
+    },
+    {
+      "name": "Mumbai Sagari - 2 (Coastal)",
+      "numbers": [
+        "022-28993935"
+      ]
+    },
+    {
+      "name": "N.M. Joshi Marg",
+      "numbers": [
+        "022-23085732"
+      ]
+    },
+    {
+      "name": "Nagpada",
+      "numbers": [
+        "022-23092293"
+      ]
+    },
+    {
+      "name": "Navghar (Mulund East)",
+      "numbers": [
+        "022-25636368",
+        "022-25637314"
+      ]
+    },
+    {
+      "name": "Nehru Nagar",
+      "numbers": [
+        "022-25244767",
+        "022-25244101"
+      ]
+    },
+    {
+      "name": "Nirmal Nagar",
+      "numbers": [
+        "022-26479372",
+        "022-26470871"
+      ]
+    },
+    {
+      "name": "Oshiwara",
+      "numbers": [
+        "022-26323862"
+      ]
+    },
+    {
+      "name": "Pant Nagar",
+      "numbers": [
+        "022-25013624",
+        "022-21028914"
+      ]
+    },
+    {
+      "name": "Park Site (Vikhroli)",
+      "numbers": [
+        "022-25775339",
+        "022-25786518"
+      ]
+    },
+    {
+      "name": "Powai",
+      "numbers": [
+        "022-25702690"
+      ]
+    },
+    {
+      "name": "Pydhonie",
+      "numbers": [
+        "022-23473333",
+        "022-23471785"
+      ]
+    },
+    {
+      "name": "R.A.K. Marg",
+      "numbers": [
+        "022-24185618",
+        "022-24186836"
+      ]
+    },
+    {
+      "name": "R.C.F.",
+      "numbers": [
+        "022-25541991"
+      ]
+    },
+    {
+      "name": "Sahar",
+      "numbers": [
+        "022-26829783",
+        "022-26817485"
+      ]
+    },
+    {
+      "name": "Sakinaka",
+      "numbers": [
+        "022-28474411"
+      ]
+    },
+    {
+      "name": "Samta Nagar",
+      "numbers": [
+        "022-28841935",
+        "022-28876119"
+      ]
+    },
+    {
+      "name": "Santacruz",
+      "numbers": [
+        "022-26493139",
+        "022-26492972"
+      ]
+    },
+    {
+      "name": "Sewree",
+      "numbers": [
+        "9930453464"
+      ]
+    },
+    {
+      "name": "Shahu Nagar",
+      "numbers": [
+        "022-24073328"
+      ]
+    },
+    {
+      "name": "Shivaji Nagar (Govandi)",
+      "numbers": [
+        "022-25500402",
+        "022-25500506"
+      ]
+    },
+    {
+      "name": "Shivaji Park",
+      "numbers": [
+        "022-24229059"
+      ]
+    },
+    {
+      "name": "Sion",
+      "numbers": [
+        "022-24031376",
+        "022-24026307"
+      ]
+    },
+    {
+      "name": "Tardeo",
+      "numbers": [
+        "022-23512109",
+        "022-23525527"
+      ]
+    },
+    {
+      "name": "Tilak Nagar",
+      "numbers": [
+        "022-25240242"
+      ]
+    },
+    {
+      "name": "Trombay",
+      "numbers": [
+        "022-25481876",
+        "022-25480166"
+      ]
+    },
+    {
+      "name": "V.P. Road",
+      "numbers": [
+        "022-23872525"
+      ]
+    },
+    {
+      "name": "Vakola",
+      "numbers": [
+        "022-26682756"
+      ]
+    },
+    {
+      "name": "Vanrai",
+      "numbers": [
+        "022-26862933"
+      ]
+    },
+    {
+      "name": "Versova",
+      "numbers": [
+        "022-26304812"
+      ]
+    },
+    {
+      "name": "Vikhroli",
+      "numbers": [
+        "022-25782240",
+        "022-25782189"
+      ]
+    },
+    {
+      "name": "Vile Parle",
+      "numbers": [
+        "022-26117317",
+        "022-26112813"
+      ]
+    },
+    {
+      "name": "Vinoba Bhave Nagar",
+      "numbers": [
+        "022-26500025"
+      ]
+    },
+    {
+      "name": "Wadala",
+      "numbers": [
+        "022-24185616"
+      ]
+    },
+    {
+      "name": "Wadala T.T.",
+      "numbers": [
+        "022-24036646",
+        "022-24036645"
+      ]
+    },
+    {
+      "name": "Worli",
+      "numbers": [
+        "022-24939352",
+        "022-24948284"
+      ]
+    },
+    {
+      "name": "Yellow Gate",
+      "numbers": [
+        "7304125830"
+      ]
+    }
+  ]
+}

@@ -3,15 +3,42 @@ import re
 from pathlib import Path
 
 PROCESSED = Path(__file__).resolve().parent.parent / "data" / "processed"
-SECTION = re.compile(r"^(?:\d+\[)?(\d{1,3})([A-Z]{0,2})\.\s*(?=\D)", re.MULTILINE)
+SECTION = re.compile(
+    r"(?:^[\uf02a*]*(?:\d+\[|\d(?=\d{3}[A-Z]{0,2}\.))?(\d{1,3})([A-Z]{0,2})\.\s*(?=\D)"
+    r"|^\d+\[(\d{1,3})([A-Z]{0,2})\s+(?=[A-Z][a-z])"
+    r"|\](\d{1,3})([A-Z]{0,2})\.\s*(?=\[\s*[A-Z]))",
+    re.MULTILINE,
+)
 HEADING = re.compile(r"^(?:CHAPTER|PART)\s+([IVXL]+[A-Z]?)\b", re.MULTILINE)
+TAIL = re.compile(
+    r"^(?:\d+\[)*(?:the\s+)?(?:(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|[ivx]+|\d+)\s+)?schedule(?:\]*|\s*\.—.*)?$"
+    r"|^(?:\d+\[)*statement\s+of\s+objects\s+and\s+reasons\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+def cut_tail(text):
+    halfway = len(text) // 2
+    for m in TAIL.finditer(text):
+        if m.start() >= halfway:
+            return text[:m.start()].rstrip()
+    return text
+
+def match_section(m):
+    if m.group(1):
+        return int(m.group(1)), m.group(2), m.start()
+    if m.group(3):
+        return int(m.group(3)), m.group(4), m.start()
+    return int(m.group(5)), m.group(6), m.start() + 1
 
 def split_act(act, text):
+    text = cut_tail(text)
     starts, last = [], (0, "")
     for m in SECTION.finditer(text):
-        key = (int(m.group(1)), m.group(2))
-        if key > last and key[0] - last[0] <= 15:   # numbers must move forward
-            starts.append((f"{key[0]}{key[1]}", m.start()))
+        num, suffix, pos = match_section(m)
+        key = (num, suffix)
+        limit = 60 if "contract act" in act.lower() else 15
+        if key > last and key[0] - last[0] <= limit:
+            starts.append((f"{key[0]}{key[1]}", pos))
             last = key
 
     headings = [(m.start(), m.group(1)) for m in HEADING.finditer(text)]

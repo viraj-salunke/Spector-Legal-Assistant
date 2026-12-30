@@ -1,0 +1,10 @@
+fastapi==0.141.1
+uvicorn==0.52.3
+pydantic==2.13.4
+python-dotenv==1.2.3
+langchain==1.7.1
+langchain-core==1.9.6
+langchain-google-genai==4.6.1
+langchain-pinecone==0.3.0
+langchain-tavily==0.2.18
+pinecone==8.1.2

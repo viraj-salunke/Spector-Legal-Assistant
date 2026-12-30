@@ -11,20 +11,34 @@ from pinecone import Pinecone, ServerlessSpec
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
-NAME, DIM, BATCH = "specter", 768, 10
+NAME, DIM, BATCH = "specter-v2", 768, 10
+
+REPLACED = {
+    "Indian Penal Code": "Bharatiya Nyaya Sanhita",
+    "Criminal Procedure": "Bharatiya Nagarik Suraksha Sanhita",
+    "Evidence Act": "Bharatiya Sakshya Adhiniyam",
+}
 
 def load_docs():
     chunks = json.loads(
         (ROOT / "data" / "processed" / "chunks.json").read_text(encoding="utf-8"))
     splitter = RecursiveCharacterTextSplitter(chunk_size=4000, chunk_overlap=300)
     docs, ids = [], []
-    for i, c in enumerate(chunks):
+    seen = {}
+    for c in chunks:
+        if len(c["text"]) < 200 and re.search(r"Rep\.\s*by", c["text"]):
+            continue
         slug = re.sub(r"[^A-Za-z0-9]+", "-", c["act"])
+        key = (c["act"], c["section"])
+        n = seen[key] = seen.get(key, 0) + 1
+        new_act = next((v for k, v in REPLACED.items() if k in c["act"]), "")
         for j, part in enumerate(splitter.split_text(c["text"])):
             docs.append(Document(
                 page_content=f"{c['act']}, Section {c['section']}\n{part}",
-                metadata={"act": c["act"], "section": c["section"], "part": j}))
-            ids.append(f"{slug}-{c['section']}-{i}-{j}")
+                metadata={"act": c["act"], "section": c["section"], "part": j,
+                          "status": "repealed" if new_act else "active",
+                          "replaced_by": new_act}))
+            ids.append(f"{slug}-{c['section']}-{n}-{j}")
     return docs, ids
 
 def main():

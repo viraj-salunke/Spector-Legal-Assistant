@@ -76,7 +76,6 @@ unladen weight of which, exceeds 12,000 kilograms;
 authorising the person specified therein to drive as a learner, a motor vehicle or a motor vehicle of any
 specified class or description;
 1. Sub-clause (a) omitted by Act 54 of 1994, s. 2 (w.e.f. 14-11-1994).
-3. Cl. (18) omitted by s. 2, ibid. (w.e.f. 1-9-2019).
 (20) “licensing authority” means an authority empowered to issue licences under Chapter II or, as the
 case may be, Chapter III;
 (21) “light motor vehicle” means a transport vehicle or omnibus the gross vehicle weight of either of
@@ -716,7 +715,6 @@ dangerous or hazardous nature and other motor vehicles under clause (a) and clau
 sub-section (2) of section 14;
 (jc) the manner in which a licensing authority may verify the identity of the applicant under the
 third proviso to sub-section (2) of section 11;]
-2. Cl. (a) renumbered as cl. (aa) thereof by s. 5, ibid. (w.e.f. 7-1-2015).
 (k) providing for the form and contents of the application referred to in sub-section (1) of
 section 15 and the documents to accompany such application under sub-section (2) of section 15;
 (l) providing for the authority to grant licences under sub-section (1) of section 18;
@@ -797,7 +795,6 @@ Provided that before revoking any licence, the licensing authority shall give th
 licence a reasonable opportunity of being heard.
 33. Orders refusing, etc., conductor’s licences and appeals therefrom.—(1) Where a licensing
 authority refuses to issue or renew, or revokes any conductor’s licence, it shall do so by an order
-1. Cl. (j) omitted by Act 32 of 2019, s. 15 (w.e.f. 1-4-2021).
 communicated to the applicant or the holder, as the case may be, giving the reasons in writing for such
 refusal or revocation.
 (2) Any person aggrieved by an order made under sub-section (1) may, within thirty days of the
@@ -1611,7 +1608,6 @@ business carried on by him:
 4[Provided also that where a transport vehicle has been issued any permit or permits, as well as a
 licence under this Act, such vehicle may be used either under the permit, or permits, so issued to it, or
 under such licence, at the discretion of the vehicle owner.]
-3. Cl. (o) omitted by Act 32 of 2019, s. 28 (w.e.f. 1-4-2021).
 (2) The holder of a goods carriage permit may use the vehicle, for the drawing of any public or
 semitrailer not owned by him, subject to such conditions as may be prescribed:
 1[Provided that the holder of a permit of any articulated vehicle may use the prime-mover of that
@@ -1653,8 +1649,6 @@ its destination; or
 4[(q) to any transport vehicle having been issued a licence under a scheme, under sub-section (3)
 of section 67 or sub-section (1) of section 88A, or plying under such orders as may be issued by the
 Central Government or by the State Government.]
-2. Cl. (h) omitted by Act 27 of 2000, s. 4 (w.e.f. 11-8-2000).
-3. Cl. (l) omitted by Act 39 of 2001, s. 2 (w.e.f. 27-9-2001).
 (4) Subject to the provisions of sub-section (3), sub-section (1) shall, if the State Government by rule
 made under section 96 so prescribes, apply to any motor vehicle adapted to carry more than nine persons
 excluding the driver.
@@ -2893,7 +2887,6 @@ CONTROL OF TRAFFIC
 112. Limits of speed.—(1) No person shall drive a motor vehicle or cause or allow a motor vehicle to
 be driven in any public place at a speed exceeding the maximum speed or below the minimum speed
 fixed for the vehicle under this Act or by or under any other law for the time being in force:
-2. Clause (g) omitted by s. 33, ibid. (w.e.f. 14-11-1994).
 Provided that such maximum speed shall in no case exceed the maximum fixed for any motor vehicle
 or class or description of motor vehicles by the Central Government by notification in the Official
 Gazette.
@@ -3162,7 +3155,6 @@ vehicle.]
 criminal action for any injury to or death of the victim of an accident involving a motor vehicle, where
 such injury or death resulted from the Good Samaritan’s negligence in acting or failing to act while
 rendering emergency medical or non-medical care or assistance.
-2. Cl. (c) omitted by s. 40, ibid. (w.e.f. 14-11-1994).
 (2) The Central Government may by rules provide for the procedure for questioning or examination
 of the Good Samaritan, disclosure of personal information of the Good Samaritan and such other related
 matters.

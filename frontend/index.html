@@ -1,28 +1,397 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Specter</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080c16" id="theme-color-meta" />
+  <title>Specter — Legal Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=33" />
 </head>
 <body>
-  <main class="glass">
-    <header><h1>Specter</h1><span>Know your rights under Indian law</span></header>
-    <section id="chat" aria-live="polite">
-      <div class="msg bot">Tell me what happened, and I’ll show you what the law says.</div>
-      <div id="chips">
-        <button>Someone stole my phone</button>
-        <button>How do I file an RTI?</button>
-        <button>A shop sold me a defective item</button>
+  <!-- Subtle ambient mesh backdrop so Apple-style Liquid Glass surfaces genuinely refract light -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Mobile drawer backdrop (placed right before sidebar so drawer always paints above it) -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <!-- Left frosted glass rail (ChatGPT-inspired, slim by default, expandable on demand) -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat navigation">
+      <div class="sidebar-top">
+        <button
+          type="button"
+          class="rail-btn brand-btn"
+          id="sidebar-toggle-btn"
+          aria-label="Toggle sidebar"
+          aria-expanded="false"
+          title="Toggle sidebar"
+        >
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18" />
+              <path d="M5 7h14" />
+              <path d="M5 7l-2.2 5.4a2.4 2.4 0 0 0 4.4 0L5 7z" />
+              <path d="M19 7l-2.2 5.4a2.4 2.4 0 0 0 4.4 0L19 7z" />
+              <path d="M8.5 21h7" />
+            </svg>
+          </span>
+          <span class="rail-label brand-name">Specter</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-btn close-mobile-btn"
+          id="close-mobile-sidebar"
+          aria-label="Close menu"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18" />
+            <path d="M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-    </section>
-    <div id="bar">
-      <textarea id="question" rows="1" maxlength="1000" placeholder="Describe your situation..."></textarea>
-      <button id="ask" aria-label="Send">➤</button>
+
+      <nav class="sidebar-nav" aria-label="Primary actions">
+        <button
+          type="button"
+          class="rail-btn active"
+          id="new-chat-btn"
+          aria-label="New chat"
+          title="New chat"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          <span class="rail-label">New chat</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-btn"
+          id="search-nav-btn"
+          aria-label="Search chats"
+          title="Search chats"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span class="rail-label">Search chats</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-btn"
+          id="pinned-nav-btn"
+          aria-label="Pinned chats"
+          title="Pinned chats"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </svg>
+          <span class="rail-label">Pinned</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-btn"
+          id="history-nav-btn"
+          aria-label="Chat history"
+          title="Chat history"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+          </svg>
+          <span class="rail-label">Chats</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-btn"
+          id="library-nav-btn"
+          aria-label="Topics"
+          title="Filter by topic"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+            <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+          </svg>
+          <span class="rail-label">Topics</span>
+        </button>
+      </nav>
+
+      <!-- Expanded panel: live search & saved history list -->
+      <div class="sidebar-drawer-content" id="sidebar-drawer-content">
+        <div class="sidebar-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="history-search-input"
+            class="sidebar-search-input"
+            placeholder="Search conversations…"
+            aria-label="Search conversations"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="history-section-header">
+          <span id="history-filter-label">Recent</span>
+          <button type="button" class="text-link-btn" id="clear-filter-btn" hidden>Show all</button>
+        </div>
+
+        <div class="history-list" id="history-list" role="list"></div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="avatar-popover-anchor">
+          <button
+            type="button"
+            class="rail-btn avatar-btn"
+            id="profile-btn"
+            aria-label="App info and settings"
+            aria-expanded="false"
+            title="Info & settings"
+          >
+            <span class="avatar-circle" aria-hidden="true">S</span>
+            <span class="rail-label">Specter Info</span>
+          </button>
+
+          <div class="glass-popover profile-popover" id="profile-popover" role="dialog" aria-label="App info" hidden>
+            <div class="popover-title">Specter Legal Assistant</div>
+            <p class="popover-copy">
+              Informational guidance only — not legal advice. For urgent danger or emergencies, call <strong>112</strong>.
+            </p>
+            <div class="popover-divider"></div>
+            <button type="button" class="popover-action danger" id="clear-history-btn">
+              Clear saved history
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="icon-glass-btn mobile-menu-btn"
+            id="mobile-menu-btn"
+            aria-label="Open menu"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h10" />
+            </svg>
+          </button>
+          <span class="mobile-brand">Specter</span>
+          <div class="mobile-view-switch" role="tablist" aria-label="Workspace view">
+            <button type="button" class="view-switch-btn active" id="mobile-tab-chat" role="tab" aria-selected="true">Chat</button>
+            <button type="button" class="view-switch-btn" id="mobile-tab-library" role="tab" aria-selected="false">Library</button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <a
+            href="tel:112"
+            class="emergency-pill"
+            aria-label="Call emergency number 112"
+            title="Call emergency services (112)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <span><span class="emergency-label">Emergency </span><strong>112</strong></span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Stage transitions smoothly from centered empty state to docked chat layout -->
+      <main class="stage is-empty" id="stage">
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="chat-thread" id="chat-thread" role="log" aria-live="polite" aria-relevant="additions text"></div>
+        </div>
+
+        <div class="composer-zone" id="composer-zone">
+          <div class="hero-header" id="hero-header">
+            <h1 class="hero-title">How can I help?</h1>
+            <p class="hero-subtitle">Know your rights under Indian law</p>
+          </div>
+
+          <!-- Floating Apple Liquid Glass pill composer -->
+          <div class="composer-shell">
+            <div class="glass-popover quick-menu" id="quick-menu" role="menu" aria-label="Tools" hidden>
+              <button id="draftBtn" type="button" class="quick-menu-item draft-trigger-item" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                  <path d="M14 2v6h6" />
+                  <path d="M12 18v-6" />
+                  <path d="M9 15h6" />
+                </svg>
+                <span>Draft a complaint</span>
+              </button>
+            </div>
+
+            <form class="composer-pill" id="chat-form" novalidate>
+              <button
+                type="button"
+                class="composer-icon-btn plus-btn"
+                id="plus-btn"
+                aria-label="Tools"
+                aria-expanded="false"
+                title="Tools"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+
+              <textarea
+                id="question-input"
+                class="composer-input"
+                rows="1"
+                placeholder="Describe your situation..."
+                aria-label="Describe your situation"
+                enterkeyhint="send"
+              ></textarea>
+
+              <div class="composer-actions">
+                <button
+                  type="button"
+                  class="composer-icon-btn mic-btn"
+                  id="mic-btn"
+                  aria-label="Voice input"
+                  title="Voice input"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" x2="12" y1="19" y2="22" />
+                  </svg>
+                </button>
+
+                <button
+                  type="submit"
+                  class="send-btn"
+                  id="send-btn"
+                  aria-label="Send question"
+                  title="Send"
+                  disabled
+                >
+                  <span class="send-icon send-icon-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 19V5" />
+                      <path d="m5 12 7-7 7 7" />
+                    </svg>
+                  </span>
+                  <span class="send-icon send-icon-stop" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="7" y="7" width="10" height="10" rx="2.5" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <div class="composer-footer-row" id="composer-footer-row">
+                <button
+                  type="button"
+                  class="web-toggle-chip web-mode-chip composer-footer-pill"
+                  id="web-mode-chip"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Web search"
+                  title="Toggle web search"
+                >
+                  <span class="web-toggle-globe" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M2 12h20" />
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    </svg>
+                  </span>
+                  <span class="web-toggle-label">Web</span>
+                  <span class="web-toggle-track" aria-hidden="true">
+                    <span class="web-toggle-thumb"></span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  class="composer-chip-btn composer-footer-pill"
+                  id="expand-sources-toggle"
+                  aria-pressed="false"
+                  title="Auto-expand source cards"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                  </svg>
+                  <span class="chip-label">Sources</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="voice-status" id="voice-status" role="status" aria-live="polite" hidden></div>
+          </div>
+
+          <!-- Subtle starter chips shown only on the empty landing view -->
+          <div class="starter-chips" id="starter-chips" aria-label="Suggested questions"></div>
+
+          <!-- Persistent disclaimer & emergency number -->
+          <footer class="legal-disclaimer">
+            <span>For informational purposes only — not legal advice.</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <span>Emergency: <a href="tel:112" class="disclaimer-link">112</a></span>
+          </footer>
+        </div>
+      </main>
+
+      <!-- Full-page Law Library (integrated into the same Liquid Glass workspace) -->
+      <section class="library-page" id="library-page" aria-label="Law Library" hidden>
+        <div class="library-page-inner">
+          <div class="library-topbar">
+            <nav class="library-breadcrumbs" id="library-breadcrumbs" aria-label="Library navigation"></nav>
+            <button type="button" class="library-chat-return-btn" id="library-return-chat-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+              </svg>
+              <span>Back to Chat</span>
+            </button>
+          </div>
+
+          <div class="library-verify-note library-page-note" role="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>Text extracted from PDFs; verify with India Code.</span>
+          </div>
+
+          <div class="library-page-content" id="library-page-content"></div>
+        </div>
+      </section>
     </div>
-    <small>General information, not legal advice. Emergency: call 112.</small>
-  </main>
-  <script src="script.js"></script>
+  </div>
+
+  <script src="script.js?v=28"></script>
+  <script src="draft.js?v=6"></script>
 </body>
 </html>
