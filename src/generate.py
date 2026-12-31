@@ -34,12 +34,7 @@ Laws that apply
 - Name (Act, Section): what it means, and the punishment if the section gives one.
 
 It may also be
-- Other possibility (Act, Section): the extra fact that would make it apply.
-
-What you can do
-- Only steps supported by the sections. If they give none, say so.
-
-Leave out a heading if you have nothing for it, except What you can do."""
+- Other possibility (Act, Section): the extra fact that would make it apply."""
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", SYSTEM),

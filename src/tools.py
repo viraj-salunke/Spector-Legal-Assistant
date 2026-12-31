@@ -14,7 +14,7 @@ def get_helpline(category: str) -> str:
     """Get helpline or control room numbers. category: police_emergency,
     cyber_crime_helpline, women_helpline, child_helpline, consumer_helpline,
     legal_aid, senior_citizen_infoline, traffic_control_room,
-    railway_police_control_room, south_region, central_region, east_region,
+    railway_police_control_room, anti_corruption, south_region, central_region, east_region,
     west_region or north_region."""
     lines = {**POLICE["emergency_helplines"], **POLICE["regional_control_rooms"]}
     numbers = lines.get(category, lines["police_emergency"])

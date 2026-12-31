@@ -11,7 +11,7 @@ from pinecone import Pinecone, ServerlessSpec
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
-NAME, DIM, BATCH = "specter-v2", 768, 10
+NAME, DIM, BATCH = "specter-v2", 768, 50
 
 REPLACED = {
     "Indian Penal Code": "Bharatiya Nyaya Sanhita",
@@ -68,7 +68,7 @@ def main():
                 time.sleep(60)
 
         print(f"{i + len(batch_ids)}/{len(docs)}")
-        time.sleep(25)  # stay under 30k tokens per minute
+        time.sleep(60)  # stay under 30k tokens per minute
 
 if __name__ == "__main__":
     main()

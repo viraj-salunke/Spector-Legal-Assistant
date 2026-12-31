@@ -7,7 +7,9 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY_CHATS = "specter_chats_v1";
+  const STORAGE_KEY_CHATS = "specter_chats";
+  const MAX_CHATS = 50;
+  const MAX_CHAT_TITLE_LEN = 80;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const MOBILE_BREAKPOINT = 768;
 
@@ -61,6 +63,7 @@
   const profileBtn = document.getElementById("profile-btn");
   const profilePopover = document.getElementById("profile-popover");
   const clearHistoryBtn = document.getElementById("clear-history-btn");
+  const deleteAllChatsBtn = document.getElementById("delete-all-chats-btn");
 
   const stage = document.getElementById("stage");
   const chatScroll = document.getElementById("chat-scroll");
@@ -95,42 +98,94 @@
       file: "laws/crime.json",
       label: "Crime & Police",
       desc: "Bharatiya Nyaya Sanhita, BNSS & Bharatiya Sakshya",
-      keywords: ["Nyaya Sanhita", "Suraksha Sanhita", "Sakshya"]
+      keywords: ["Nyaya Sanhita", "Suraksha Sanhita", "Sakshya"],
+      tags: ["BNS", "BNSS", "BSA"]
     },
     {
       key: "cyber",
       file: "laws/cyber.json",
       label: "Cyber",
       desc: "Information Technology Act & cyber offences",
-      keywords: ["Information Technology"]
+      keywords: ["Information Technology"],
+      tags: ["IT Act"]
     },
     {
       key: "women",
       file: "laws/women.json",
       label: "Women & Children",
       desc: "POCSO, Domestic Violence & POSH Act",
-      keywords: ["Domestic Violence", "Sexual Harassment", "Sexual Offences"]
+      keywords: ["Domestic Violence", "Sexual Harassment", "Sexual Offences"],
+      tags: ["POCSO", "DV", "POSH"]
     },
     {
       key: "consumer",
       file: "laws/consumer.json",
-      label: "Consumer",
-      desc: "Consumer Protection Act, defects & redressal",
-      keywords: ["Consumer Protection"]
+      label: "Consumer & Contracts",
+      desc: "Consumer Protection Act, Indian Contract Act & redressal",
+      keywords: ["Consumer Protection", "Contract"],
+      tags: ["Consumer", "Contract"]
     },
     {
       key: "traffic",
       file: "laws/traffic.json",
       label: "Traffic",
       desc: "Motor Vehicles Act, licences & road rules",
-      keywords: ["Motor Vehicles"]
+      keywords: ["Motor Vehicles"],
+      tags: ["MV Act"]
     },
     {
       key: "rights",
       file: "laws/rights.json",
       label: "Rights & Government",
       desc: "Constitution of India, RTI & SC/ST protections",
-      keywords: ["Constitution", "Right to Information", "Scheduled Castes"]
+      keywords: ["Constitution", "Right to Information", "Scheduled Castes"],
+      tags: ["Constitution", "RTI", "SC/ST"]
+    },
+    {
+      key: "old",
+      file: "laws/old.json",
+      label: "Old laws (repealed)",
+      desc: "IPC, CrPC & Evidence Act — replaced from 1 July 2024",
+      keywords: ["Indian Penal Code", "Criminal Procedure", "Evidence Act"],
+      tags: ["IPC", "CrPC", "Evidence"],
+      repealed: true
+    }
+  ];
+
+  const MAPPING_FILE = "laws/mapping.json";
+  const REPEALED_BADGE_TEXT = "Repealed from 1 July 2024";
+  const REPEALED_NOTE_TEXT = "May still apply to earlier incidents";
+  const MAPPING_NOTE_TEXT = "Related section; wording and punishment may differ";
+  const MAPPING_SPECS = [
+    {
+      code: "IPC",
+      newCode: "BNS",
+      oldTopicKey: "old",
+      newTopicKey: "crime",
+      oldActHint: "Indian Penal Code",
+      newActHint: "Nyaya Sanhita",
+      oldLabel: "Indian Penal Code",
+      newLabel: "Bharatiya Nyaya Sanhita"
+    },
+    {
+      code: "CrPC",
+      newCode: "BNSS",
+      oldTopicKey: "old",
+      newTopicKey: "crime",
+      oldActHint: "Criminal Procedure",
+      newActHint: "Suraksha Sanhita",
+      oldLabel: "Code of Criminal Procedure",
+      newLabel: "Bharatiya Nagarik Suraksha Sanhita"
+    },
+    {
+      code: "Evidence",
+      newCode: "BSA",
+      oldTopicKey: "old",
+      newTopicKey: "crime",
+      oldActHint: "Evidence Act",
+      newActHint: "Sakshya",
+      oldLabel: "Indian Evidence Act",
+      newLabel: "Bharatiya Sakshya Adhiniyam"
     }
   ];
 
@@ -140,6 +195,7 @@
   // Application State
   let chats = loadChats();
   let activeChatId = null;
+  let editingChatId = null;
   let historyFilter = "all"; // "all" | "pinned" | "topic"
   let activeTopicFilter = "";
   let searchQuery = "";
@@ -153,10 +209,15 @@
 
   // Law Library State (lazy-loaded per topic on click)
   const lawDataCache = {}; // topic.key -> { [actName]: { [sectionNo]: text } }
-  let libraryView = "topics"; // "topics" | "topic"
+  let mappingCache = null; // parsed laws/mapping.json
+  let mappingPromise = null;
+  let libraryView = "topics"; // "topics" | "topic" | "compare"
   let selectedTopic = null;
   let selectedActName = "";
   let librarySearchQuery = "";
+  let libraryHomeQuery = "";
+  let compareSearchQuery = "";
+  let compareCodeFilter = "all";
   let visibleSectionsLimit = SECTIONS_PAGE_SIZE;
   let allVisibleExpanded = false;
 
@@ -164,22 +225,105 @@
   // Safe Storage Helpers
   // ============================================================
 
+  function sanitizeChatRecord(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    if (typeof raw.id !== "string" || !raw.id.trim()) return null;
+
+    const title = typeof raw.title === "string" && raw.title.trim()
+      ? raw.title.trim().slice(0, MAX_CHAT_TITLE_LEN)
+      : "Conversation";
+    const updatedAt = typeof raw.updatedAt === "number" && isFinite(raw.updatedAt)
+      ? raw.updatedAt
+      : 0;
+    const rawMessages = Array.isArray(raw.messages) ? raw.messages : [];
+    const messages = [];
+
+    rawMessages.forEach(function (m) {
+      if (!m || typeof m !== "object") return;
+      if (m.role !== "user" && m.role !== "assistant" && m.role !== "error") return;
+      if (typeof m.text !== "string") return;
+
+      const clean = { role: m.role, text: m.text };
+      if (m.role === "assistant") {
+        if (Array.isArray(m.sources)) clean.sources = m.sources;
+        if (Array.isArray(m.steps)) clean.steps = m.steps;
+        if (typeof m.elapsedMs === "number" && isFinite(m.elapsedMs)) {
+          clean.elapsedMs = m.elapsedMs;
+        }
+        if (Array.isArray(m.web)) clean.web = m.web;
+      } else if (m.role === "error" && typeof m.question === "string") {
+        clean.question = m.question;
+      }
+      messages.push(clean);
+    });
+
+    return {
+      id: raw.id,
+      title: title,
+      pinned: Boolean(raw.pinned),
+      updatedAt: updatedAt,
+      messages: messages
+    };
+  }
+
+  function trimChatsToLimit(list) {
+    while (list.length > MAX_CHATS) {
+      // Remove oldest unpinned chat first; only remove oldest pinned if all are pinned
+      let victimIdx = -1;
+      let victimTime = Infinity;
+
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].pinned) continue;
+        const t = typeof list[i].updatedAt === "number" ? list[i].updatedAt : 0;
+        if (t < victimTime) {
+          victimTime = t;
+          victimIdx = i;
+        }
+      }
+
+      if (victimIdx === -1) {
+        for (let j = 0; j < list.length; j += 1) {
+          const t = typeof list[j].updatedAt === "number" ? list[j].updatedAt : 0;
+          if (t < victimTime) {
+            victimTime = t;
+            victimIdx = j;
+          }
+        }
+      }
+
+      if (victimIdx === -1) break;
+      list.splice(victimIdx, 1);
+    }
+  }
+
   function loadChats() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_CHATS);
+      const storage = window.localStorage;
+      if (!storage) return [];
+      const raw = storage.getItem(STORAGE_KEY_CHATS);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      const valid = [];
+      parsed.forEach(function (item) {
+        const clean = sanitizeChatRecord(item);
+        if (clean) valid.push(clean);
+      });
+      trimChatsToLimit(valid);
+      return valid;
     } catch (_err) {
       return [];
     }
   }
 
   function saveChats() {
+    trimChatsToLimit(chats);
     try {
-      localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(chats.slice(0, 40)));
+      const storage = window.localStorage;
+      if (!storage) return;
+      storage.setItem(STORAGE_KEY_CHATS, JSON.stringify(chats));
     } catch (_err) {
-      // Ignore storage quota or privacy-mode errors gracefully
+      // Ignore storage quota, disabled, or privacy-mode errors gracefully
     }
   }
 
@@ -262,6 +406,13 @@
       { tag: "path", attrs: { d: "M3 6h18" } },
       { tag: "path", attrs: { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" } },
       { tag: "path", attrs: { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" } }
+    ]);
+  }
+
+  function iconPencil() {
+    return createIcon([
+      { tag: "path", attrs: { d: "M12 20h9" } },
+      { tag: "path", attrs: { d: "M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" } }
     ]);
   }
 
@@ -440,13 +591,94 @@
     profileBtn.setAttribute("aria-expanded", String(willOpen));
   });
 
-  clearHistoryBtn.addEventListener("click", function () {
+  function deleteAllChats() {
+    editingChatId = null;
     chats = [];
-    saveChats();
+    try {
+      const storage = window.localStorage;
+      if (storage) storage.removeItem(STORAGE_KEY_CHATS);
+    } catch (_err) {
+      // Ignore storage errors gracefully
+    }
     startNewChat();
     renderHistoryList();
+  }
+
+  function confirmDeleteAllChats() {
     closeAllPopovers();
-  });
+    if (document.getElementById("delete-all-confirm-overlay")) return;
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+    overlay.id = "delete-all-confirm-overlay";
+
+    const dialog = document.createElement("div");
+    dialog.className = "glass-modal confirm-dialog";
+    dialog.setAttribute("role", "alertdialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "delete-all-confirm-title");
+    dialog.setAttribute("aria-describedby", "delete-all-confirm-desc");
+
+    const title = document.createElement("h2");
+    title.id = "delete-all-confirm-title";
+    title.className = "confirm-dialog-title";
+    title.textContent = "Delete all chats?";
+
+    const desc = document.createElement("p");
+    desc.id = "delete-all-confirm-desc";
+    desc.className = "confirm-dialog-copy";
+    desc.textContent = "This permanently removes all saved chats from this browser. This cannot be undone.";
+
+    const actions = document.createElement("div");
+    actions.className = "confirm-dialog-actions";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "confirm-btn";
+    cancelBtn.textContent = "Cancel";
+
+    const confirmBtn = document.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.className = "confirm-btn is-danger";
+    confirmBtn.textContent = "Delete all";
+
+    function closeDialog() {
+      document.removeEventListener("keydown", onKeyDown);
+      overlay.remove();
+    }
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        closeDialog();
+      }
+    }
+
+    cancelBtn.addEventListener("click", closeDialog);
+    confirmBtn.addEventListener("click", function () {
+      closeDialog();
+      deleteAllChats();
+    });
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) closeDialog();
+    });
+    document.addEventListener("keydown", onKeyDown);
+
+    actions.appendChild(cancelBtn);
+    actions.appendChild(confirmBtn);
+    dialog.appendChild(title);
+    dialog.appendChild(desc);
+    dialog.appendChild(actions);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+    cancelBtn.focus();
+  }
+
+  clearHistoryBtn.addEventListener("click", confirmDeleteAllChats);
+
+  if (deleteAllChatsBtn) {
+    deleteAllChatsBtn.addEventListener("click", confirmDeleteAllChats);
+  }
 
   document.addEventListener("click", function (event) {
     if (!quickMenu.contains(event.target) && event.target !== plusBtn) {
@@ -638,11 +870,313 @@
         { tag: "circle", attrs: { cx: "17", cy: "17", r: "2" } }
       ]);
     }
+    if (key === "old") {
+      return createIcon([
+        { tag: "path", attrs: { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" } },
+        { tag: "path", attrs: { d: "M3 3v5h5" } },
+        { tag: "path", attrs: { d: "M12 7v5l4 2" } }
+      ]);
+    }
     return createIcon([
       { tag: "path", attrs: { d: "M3 21h18" } },
       { tag: "path", attrs: { d: "M5 21V7l7-4 7 4v14" } },
       { tag: "path", attrs: { d: "M9 21v-6h6v6" } }
     ]);
+  }
+
+  function iconCompare() {
+    return createIcon([
+      { tag: "path", attrs: { d: "m16 3 4 4-4 4" } },
+      { tag: "path", attrs: { d: "M20 7H4" } },
+      { tag: "path", attrs: { d: "m8 21-4-4 4-4" } },
+      { tag: "path", attrs: { d: "M4 17h16" } }
+    ]);
+  }
+
+  function createRepealedBadge(compact) {
+    const badge = document.createElement("span");
+    badge.className = "law-repealed-badge" + (compact ? " is-compact" : "");
+    badge.textContent = REPEALED_BADGE_TEXT;
+    return badge;
+  }
+
+  function createRepealedNotice() {
+    const note = document.createElement("div");
+    note.className = "law-repealed-notice";
+    note.setAttribute("role", "note");
+    note.appendChild(createRepealedBadge(false));
+    const text = document.createElement("span");
+    text.className = "law-repealed-note-text";
+    text.textContent = REPEALED_NOTE_TEXT;
+    note.appendChild(text);
+    return note;
+  }
+
+  function loadMappingData() {
+    if (mappingCache) return Promise.resolve(mappingCache);
+    if (mappingPromise) return mappingPromise;
+
+    mappingPromise = fetch(MAPPING_FILE)
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error("Could not load " + MAPPING_FILE + " (" + response.status + ")");
+        }
+        return response.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data !== "object") {
+          throw new Error("Invalid data format in " + MAPPING_FILE);
+        }
+        mappingCache = data;
+        return data;
+      })
+      .catch(function (err) {
+        mappingPromise = null;
+        throw err;
+      });
+
+    return mappingPromise;
+  }
+
+  function detectMappingForAct(actName) {
+    const lower = String(actName || "").toLowerCase();
+    for (let i = 0; i < MAPPING_SPECS.length; i += 1) {
+      const spec = MAPPING_SPECS[i];
+      if (lower.includes(spec.oldActHint.toLowerCase())) {
+        return { spec: spec, side: "old" };
+      }
+      if (lower.includes(spec.newActHint.toLowerCase())) {
+        return { spec: spec, side: "new" };
+      }
+    }
+    return null;
+  }
+
+  function getMappedLinks(actName, secKey) {
+    if (!mappingCache) return [];
+    const info = detectMappingForAct(actName);
+    if (!info) return [];
+
+    const sectionMap = mappingCache[info.spec.code];
+    if (!sectionMap || typeof sectionMap !== "object") return [];
+
+    const targetUpper = String(secKey || "").trim().toUpperCase();
+    if (!targetUpper) return [];
+
+    const links = [];
+    Object.keys(sectionMap).forEach(function (oldSecRaw) {
+      const oldSec = String(oldSecRaw).trim();
+      const newSec = String(sectionMap[oldSecRaw] || "").trim();
+      if (!oldSec || !newSec) return;
+
+      if (info.side === "old" && oldSec.toUpperCase() === targetUpper) {
+        links.push({
+          label: "Now " + info.spec.newCode + " " + newSec,
+          targetTopicKey: info.spec.newTopicKey,
+          targetActHint: info.spec.newActHint,
+          targetSection: newSec,
+          sortKey: newSec
+        });
+      } else if (info.side === "new" && newSec.toUpperCase() === targetUpper) {
+        links.push({
+          label: "Was " + info.spec.code + " " + oldSec,
+          targetTopicKey: info.spec.oldTopicKey,
+          targetActHint: info.spec.oldActHint,
+          targetSection: oldSec,
+          sortKey: oldSec
+        });
+      }
+    });
+
+    links.sort(function (a, b) {
+      return compareSectionKeys(a.sortKey, b.sortKey);
+    });
+    return links;
+  }
+
+  function findActNameByHint(topicData, actHint) {
+    const hintLower = String(actHint || "").toLowerCase();
+    const names = Object.keys(topicData || {});
+    for (let i = 0; i < names.length; i += 1) {
+      if (names[i].toLowerCase().includes(hintLower)) return names[i];
+    }
+    return "";
+  }
+
+  function findSectionKeyCaseInsensitive(sectionsObj, targetSection) {
+    if (!sectionsObj || typeof sectionsObj !== "object") return "";
+    if (sectionsObj[targetSection] !== undefined) return targetSection;
+    const targetUpper = String(targetSection || "").trim().toUpperCase();
+    const keys = Object.keys(sectionsObj);
+    for (let i = 0; i < keys.length; i += 1) {
+      if (keys[i].trim().toUpperCase() === targetUpper) return keys[i];
+    }
+    return "";
+  }
+
+  function showMappingNavError(message, retryFn) {
+    clearLibraryContent();
+    const errCard = document.createElement("div");
+    errCard.className = "error-card";
+    errCard.setAttribute("role", "alert");
+
+    const errContent = document.createElement("div");
+    errContent.className = "error-card-content";
+    errContent.appendChild(iconAlert());
+
+    const msg = document.createElement("span");
+    msg.textContent = message;
+    errContent.appendChild(msg);
+    errCard.appendChild(errContent);
+
+    if (retryFn) {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "retry-btn";
+      retryBtn.textContent = "Retry";
+      retryBtn.addEventListener("click", retryFn);
+      errCard.appendChild(retryBtn);
+    }
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "retry-btn";
+    backBtn.textContent = "Law Library";
+    backBtn.addEventListener("click", renderLibraryTopics);
+    errCard.appendChild(backBtn);
+
+    libraryPageContent.appendChild(errCard);
+  }
+
+  async function openMappedSection(targetTopicKey, targetActHint, targetSection) {
+    const targetTopic = TOPIC_RULES.find(function (rule) {
+      return rule.key === targetTopicKey;
+    });
+    if (!targetTopic) return;
+
+    selectedTopic = targetTopic;
+    libraryView = "topic";
+    librarySearchQuery = "";
+    visibleSectionsLimit = SECTIONS_PAGE_SIZE;
+
+    if (!lawDataCache[targetTopic.key]) {
+      renderBreadcrumbs([
+        { label: "Law Library", onClick: renderLibraryTopics },
+        { label: targetTopic.label }
+      ]);
+      clearLibraryContent();
+      const loadingBox = document.createElement("div");
+      loadingBox.className = "library-loading-box";
+      const loader = createLoadingIndicator();
+      if (loader.lastChild) loader.lastChild.textContent = "Loading " + targetTopic.label + "…";
+      loadingBox.appendChild(loader);
+      libraryPageContent.appendChild(loadingBox);
+
+      try {
+        const response = await fetch(targetTopic.file);
+        if (!response.ok) {
+          throw new Error("Could not load " + targetTopic.file + " (" + response.status + ")");
+        }
+        const data = await response.json();
+        if (!data || typeof data !== "object") {
+          throw new Error("Invalid data format in " + targetTopic.file);
+        }
+        lawDataCache[targetTopic.key] = data;
+      } catch (err) {
+        const detail = err && err.message ? " (" + err.message + ")" : "";
+        const msg =
+          window.location.protocol === "file:"
+            ? "Cannot load " + targetTopic.file + " from a file:// URL. Open the app through your FastAPI server."
+            : "Could not load " + targetTopic.file + detail + ".";
+        showMappingNavError(msg, function () {
+          openMappedSection(targetTopicKey, targetActHint, targetSection);
+        });
+        return;
+      }
+    }
+
+    const topicData = lawDataCache[targetTopic.key];
+    const actName = findActNameByHint(topicData, targetActHint);
+    if (!actName) {
+      renderLibrarySplit(targetTopic, "", "");
+      return;
+    }
+
+    const secKey = findSectionKeyCaseInsensitive(topicData[actName], targetSection);
+    if (!secKey) {
+      renderLibrarySplit(targetTopic, actName, "");
+      const container = document.getElementById("library-sections-container");
+      if (container) {
+        const notice = document.createElement("div");
+        notice.className = "mapping-missing-note";
+        notice.setAttribute("role", "status");
+        notice.textContent = formatSectionLabel(actName, targetSection) + " is not available in " + actName + ".";
+        container.insertBefore(notice, container.firstChild);
+      }
+      return;
+    }
+
+    renderLibrarySplit(targetTopic, actName, secKey);
+  }
+
+  function populateMappingLinksInto(slot, actName, secKey, includeNote) {
+    if (!slot || !slot.isConnected) return;
+    while (slot.firstChild) slot.removeChild(slot.firstChild);
+
+    const links = getMappedLinks(actName, secKey);
+    if (links.length === 0) {
+      slot.hidden = true;
+      return;
+    }
+
+    slot.hidden = false;
+    const row = document.createElement("div");
+    row.className = "mapping-links-row";
+
+    links.forEach(function (link) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mapping-link-pill";
+      const txt = document.createElement("span");
+      txt.textContent = link.label;
+      btn.appendChild(txt);
+      btn.appendChild(
+        createIcon([{ tag: "path", attrs: { d: "M7 17 17 7" } }, { tag: "path", attrs: { d: "M7 7h10v10" } }], 12)
+      );
+      btn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        openMappedSection(link.targetTopicKey, link.targetActHint, link.targetSection);
+      });
+      row.appendChild(btn);
+    });
+
+    slot.appendChild(row);
+
+    if (includeNote) {
+      const note = document.createElement("span");
+      note.className = "mapping-disclaimer-inline";
+      note.textContent = MAPPING_NOTE_TEXT;
+      slot.appendChild(note);
+    }
+  }
+
+  function attachMappingSlot(slot, actName, secKey, includeNote) {
+    if (!detectMappingForAct(actName)) {
+      slot.hidden = true;
+      return;
+    }
+    if (mappingCache) {
+      populateMappingLinksInto(slot, actName, secKey, includeNote);
+    } else {
+      slot.hidden = true;
+      loadMappingData()
+        .then(function () {
+          populateMappingLinksInto(slot, actName, secKey, includeNote);
+        })
+        .catch(function () {
+          // Silently omit mapping badges if mapping.json is unavailable
+        });
+    }
   }
 
   function iconArrowRight() {
@@ -704,7 +1238,9 @@
         return;
       }
     }
-    if (libraryView === "topic" && selectedTopic && lawDataCache[selectedTopic.key]) {
+    if (libraryView === "compare") {
+      openOldVsNewView();
+    } else if (libraryView === "topic" && selectedTopic && lawDataCache[selectedTopic.key]) {
       renderLibrarySplit(selectedTopic, selectedActName);
     } else {
       renderLibraryTopics();
@@ -725,11 +1261,12 @@
     visibleSectionsLimit = SECTIONS_PAGE_SIZE;
     allVisibleExpanded = false;
 
-    renderBreadcrumbs([{ label: "Law Library" }]);
+    libraryPage.classList.add("is-root-view");
+    renderBreadcrumbs([]);
     clearLibraryContent();
 
     const hero = document.createElement("div");
-    hero.className = "library-page-hero";
+    hero.className = "library-page-hero is-home";
 
     const h1 = document.createElement("h1");
     h1.className = "library-page-title";
@@ -737,14 +1274,86 @@
 
     const sub = document.createElement("p");
     sub.className = "library-page-subtitle";
-    sub.textContent = "Browse Indian statutes by topic, act, and section. Select any topic to load its text.";
+    sub.textContent = "Browse Indian statutes by topic and section.";
+
+    const homeSearchWrap = document.createElement("div");
+    homeSearchWrap.className = "library-search-wrap library-home-search-wrap";
+    homeSearchWrap.appendChild(
+      createIcon([
+        { tag: "circle", attrs: { cx: "11", cy: "11", r: "7" } },
+        { tag: "path", attrs: { d: "m20 20-3.5-3.5" } }
+      ])
+    );
+
+    const homeSearchInput = document.createElement("input");
+    homeSearchInput.type = "search";
+    homeSearchInput.className = "library-search-input";
+    homeSearchInput.placeholder = "Filter topics or section (e.g. 420, RTI)…";
+    homeSearchInput.setAttribute("aria-label", "Filter topics or mapped sections");
+    homeSearchInput.autocomplete = "off";
+    homeSearchInput.value = libraryHomeQuery;
+    homeSearchWrap.appendChild(homeSearchInput);
+
+    const quickResultsBox = document.createElement("div");
+    quickResultsBox.className = "library-quick-results";
+    quickResultsBox.hidden = true;
 
     hero.appendChild(h1);
     hero.appendChild(sub);
+    hero.appendChild(homeSearchWrap);
+    hero.appendChild(quickResultsBox);
     libraryPageContent.appendChild(hero);
+
+    // Clean, minimal Old vs New row
+    const compareBanner = document.createElement("button");
+    compareBanner.type = "button";
+    compareBanner.className = "library-compare-banner";
+
+    const compareLeft = document.createElement("div");
+    compareLeft.className = "library-compare-banner-left";
+
+    const compareIcon = document.createElement("div");
+    compareIcon.className = "library-topic-icon";
+    compareIcon.appendChild(iconCompare());
+
+    const compareText = document.createElement("div");
+    compareText.className = "library-compare-banner-text";
+
+    const compareTitle = document.createElement("span");
+    compareTitle.className = "library-topic-title";
+    compareTitle.textContent = "Old vs New";
+
+    const compareDesc = document.createElement("span");
+    compareDesc.className = "library-topic-desc";
+    compareDesc.textContent = "Compare IPC, CrPC & Evidence with BNS, BNSS & BSA.";
+
+    compareText.appendChild(compareTitle);
+    compareText.appendChild(compareDesc);
+    compareLeft.appendChild(compareIcon);
+    compareLeft.appendChild(compareText);
+
+    const compareAction = document.createElement("span");
+    compareAction.className = "library-compare-banner-cta";
+    const compareCtaText = document.createElement("span");
+    compareCtaText.textContent = "Open table";
+    compareAction.appendChild(compareCtaText);
+    const compareArrow = document.createElement("span");
+    compareArrow.className = "library-topic-arrow";
+    compareArrow.appendChild(iconArrowRight());
+    compareAction.appendChild(compareArrow);
+
+    compareBanner.appendChild(compareLeft);
+    compareBanner.appendChild(compareAction);
+    compareBanner.addEventListener("click", openOldVsNewView);
+    libraryPageContent.appendChild(compareBanner);
 
     const grid = document.createElement("div");
     grid.className = "library-topics-grid";
+    const cardEntries = [];
+
+    const emptySearchNote = document.createElement("div");
+    emptySearchNote.className = "library-status";
+    emptySearchNote.hidden = true;
 
     TOPIC_RULES.forEach(function (rule) {
       const cached = lawDataCache[rule.key];
@@ -752,11 +1361,19 @@
 
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "library-topic-card";
+      card.className = "library-topic-card" + (rule.repealed ? " is-repealed" : "");
+
+      const topRow = document.createElement("div");
+      topRow.className = "library-topic-top";
 
       const iconBox = document.createElement("div");
       iconBox.className = "library-topic-icon";
       iconBox.appendChild(createTopicIcon(rule.key));
+      topRow.appendChild(iconBox);
+
+      if (rule.repealed) {
+        topRow.appendChild(createRepealedBadge(true));
+      }
 
       const body = document.createElement("div");
       body.className = "library-topic-body";
@@ -772,6 +1389,13 @@
       body.appendChild(title);
       body.appendChild(desc);
 
+      if (rule.repealed) {
+        const noteEl = document.createElement("span");
+        noteEl.className = "library-topic-repealed-note";
+        noteEl.textContent = REPEALED_NOTE_TEXT;
+        body.appendChild(noteEl);
+      }
+
       const footer = document.createElement("div");
       footer.className = "library-topic-footer";
 
@@ -785,18 +1409,404 @@
       footer.appendChild(footerLabel);
       footer.appendChild(arrow);
 
-      card.appendChild(iconBox);
+      card.appendChild(topRow);
       card.appendChild(body);
       card.appendChild(footer);
 
       card.addEventListener("click", function () {
         loadAndOpenTopic(rule);
       });
+
       grid.appendChild(card);
+      cardEntries.push({
+        card: card,
+        searchBlob: [
+          rule.label,
+          rule.desc,
+          (rule.keywords || []).join(" "),
+          (rule.tags || []).join(" ")
+        ].join(" ").toLowerCase()
+      });
     });
 
     libraryPageContent.appendChild(grid);
+    libraryPageContent.appendChild(emptySearchNote);
+
+    const footerNote = document.createElement("div");
+    footerNote.className = "library-home-verify-note";
+    footerNote.setAttribute("role", "note");
+    footerNote.appendChild(iconAlert());
+    const footerNoteText = document.createElement("span");
+    footerNoteText.textContent = "Text extracted from PDFs; verify with India Code.";
+    footerNote.appendChild(footerNoteText);
+    libraryPageContent.appendChild(footerNote);
+
+    function applyHomeFilter() {
+      const q = libraryHomeQuery.trim().toLowerCase();
+      let visibleTopics = 0;
+
+      cardEntries.forEach(function (entry) {
+        const match = !q || entry.searchBlob.includes(q);
+        entry.card.hidden = !match;
+        if (match) visibleTopics += 1;
+      });
+
+      while (quickResultsBox.firstChild) quickResultsBox.removeChild(quickResultsBox.firstChild);
+      let mappingHits = 0;
+
+      if (q && mappingCache) {
+        const hits = buildCompareRows().filter(function (row) {
+          return row.searchBlob.includes(q);
+        });
+        mappingHits = hits.length;
+
+        if (hits.length > 0) {
+          const head = document.createElement("div");
+          head.className = "library-quick-head";
+          const headTitle = document.createElement("span");
+          headTitle.textContent = "Mapped sections";
+          const headNote = document.createElement("span");
+          headNote.className = "mapping-disclaimer-inline";
+          headNote.textContent = MAPPING_NOTE_TEXT;
+          head.appendChild(headTitle);
+          head.appendChild(headNote);
+          quickResultsBox.appendChild(head);
+
+          const pills = document.createElement("div");
+          pills.className = "library-quick-pills";
+          hits.slice(0, 6).forEach(function (row) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mapping-link-pill";
+            const label = document.createElement("span");
+            label.textContent = row.spec.code + " " + row.oldSection + " → " + row.spec.newCode + " " + row.newSection;
+            btn.appendChild(label);
+            btn.addEventListener("click", function () {
+              openMappedSection(row.spec.newTopicKey, row.spec.newActHint, row.newSection);
+            });
+            pills.appendChild(btn);
+          });
+          if (hits.length > 6) {
+            const allBtn = document.createElement("button");
+            allBtn.type = "button";
+            allBtn.className = "library-quick-more";
+            allBtn.textContent = "View all " + hits.length + " in Old vs New";
+            allBtn.addEventListener("click", function () {
+              compareSearchQuery = libraryHomeQuery.trim();
+              compareCodeFilter = "all";
+              openOldVsNewView();
+            });
+            pills.appendChild(allBtn);
+          }
+          quickResultsBox.appendChild(pills);
+          quickResultsBox.hidden = false;
+        } else {
+          quickResultsBox.hidden = true;
+        }
+      } else {
+        quickResultsBox.hidden = true;
+      }
+
+      if (q && visibleTopics === 0 && mappingHits === 0) {
+        emptySearchNote.textContent = "No topics or mapped sections match \"" + libraryHomeQuery.trim() + "\".";
+        emptySearchNote.hidden = false;
+      } else {
+        emptySearchNote.hidden = true;
+      }
+    }
+
+    homeSearchInput.addEventListener("input", function () {
+      libraryHomeQuery = homeSearchInput.value;
+      applyHomeFilter();
+    });
+
+    if (mappingCache) {
+      applyHomeFilter();
+    } else {
+      loadMappingData()
+        .then(function () {
+          if (homeSearchInput.isConnected && libraryHomeQuery.trim()) {
+            applyHomeFilter();
+          }
+        })
+        .catch(function () {
+          // Omit mapping quick-jumps silently if mapping.json is unavailable
+        });
+    }
+
     libraryPage.scrollTop = 0;
+  }
+
+  function buildCompareRows() {
+    if (!mappingCache) return [];
+    const rows = [];
+    MAPPING_SPECS.forEach(function (spec) {
+      const sectionMap = mappingCache[spec.code];
+      if (!sectionMap || typeof sectionMap !== "object") return;
+      Object.keys(sectionMap)
+        .sort(compareSectionKeys)
+        .forEach(function (oldSecRaw) {
+          const oldSec = String(oldSecRaw).trim();
+          const newSec = String(sectionMap[oldSecRaw] || "").trim();
+          if (!oldSec || !newSec) return;
+          rows.push({
+            spec: spec,
+            oldSection: oldSec,
+            newSection: newSec,
+            searchBlob: (
+              spec.code + " " + oldSec + " " +
+              spec.newCode + " " + newSec + " " +
+              spec.oldLabel + " " + spec.newLabel
+            ).toLowerCase()
+          });
+        });
+    });
+    return rows;
+  }
+
+  function populateCompareTable(tbody, countEl, rows) {
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+    const q = compareSearchQuery.trim().toLowerCase();
+    const filtered = rows.filter(function (row) {
+      if (compareCodeFilter !== "all" && row.spec.code !== compareCodeFilter) return false;
+      if (!q) return true;
+      return row.searchBlob.includes(q);
+    });
+
+    countEl.textContent = filtered.length === 1
+      ? "1 mapping"
+      : filtered.length.toLocaleString() + " mappings";
+
+    if (filtered.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 3;
+      td.className = "compare-empty-cell";
+      td.textContent = q
+        ? "No mappings match \"" + compareSearchQuery.trim() + "\"."
+        : "No mappings found.";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    filtered.forEach(function (row) {
+      const tr = document.createElement("tr");
+
+      const codeTd = document.createElement("td");
+      codeTd.className = "compare-code-cell";
+      const codePill = document.createElement("span");
+      codePill.className = "compare-code-pill";
+      codePill.textContent = row.spec.code + " → " + row.spec.newCode;
+      codeTd.appendChild(codePill);
+
+      const oldTd = document.createElement("td");
+      const oldBtn = document.createElement("button");
+      oldBtn.type = "button";
+      oldBtn.className = "compare-section-btn is-old";
+      oldBtn.textContent = row.spec.code + " " + row.oldSection;
+      oldBtn.addEventListener("click", function () {
+        openMappedSection(row.spec.oldTopicKey, row.spec.oldActHint, row.oldSection);
+      });
+      oldTd.appendChild(oldBtn);
+
+      const newTd = document.createElement("td");
+      const newBtn = document.createElement("button");
+      newBtn.type = "button";
+      newBtn.className = "compare-section-btn is-new";
+      newBtn.textContent = row.spec.newCode + " " + row.newSection;
+      newBtn.addEventListener("click", function () {
+        openMappedSection(row.spec.newTopicKey, row.spec.newActHint, row.newSection);
+      });
+      newTd.appendChild(newBtn);
+
+      tr.appendChild(codeTd);
+      tr.appendChild(oldTd);
+      tr.appendChild(newTd);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderCompareView() {
+    libraryView = "compare";
+    selectedTopic = null;
+    selectedActName = "";
+    selectedSectionKey = "";
+    libraryPage.classList.remove("is-root-view");
+
+    renderBreadcrumbs([
+      { label: "Law Library", onClick: renderLibraryTopics },
+      { label: "Old vs New" }
+    ]);
+    clearLibraryContent();
+
+    const hero = document.createElement("div");
+    hero.className = "library-page-hero compare-hero";
+
+    const h1 = document.createElement("h1");
+    h1.className = "library-page-title";
+    h1.textContent = "Old vs New";
+
+    const sub = document.createElement("p");
+    sub.className = "library-page-subtitle";
+    sub.textContent = "Verified section comparison between repealed codes and the new criminal laws.";
+
+    hero.appendChild(h1);
+    hero.appendChild(sub);
+    libraryPageContent.appendChild(hero);
+
+    const disclaimer = document.createElement("div");
+    disclaimer.className = "compare-disclaimer-banner";
+    disclaimer.setAttribute("role", "note");
+    disclaimer.appendChild(iconAlert());
+    const discBody = document.createElement("div");
+    discBody.className = "compare-disclaimer-text";
+    const discMain = document.createElement("span");
+    discMain.textContent = MAPPING_NOTE_TEXT + ".";
+    const discSub = document.createElement("span");
+    discSub.className = "compare-disclaimer-sub";
+    discSub.textContent = REPEALED_BADGE_TEXT + " · " + REPEALED_NOTE_TEXT + ".";
+    discBody.appendChild(discMain);
+    discBody.appendChild(discSub);
+    disclaimer.appendChild(discBody);
+    libraryPageContent.appendChild(disclaimer);
+
+    const rows = buildCompareRows();
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "compare-toolbar";
+
+    const searchWrap = document.createElement("div");
+    searchWrap.className = "library-search-wrap compare-search-wrap";
+    searchWrap.appendChild(
+      createIcon([
+        { tag: "circle", attrs: { cx: "11", cy: "11", r: "7" } },
+        { tag: "path", attrs: { d: "m20 20-3.5-3.5" } }
+      ])
+    );
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "library-search-input";
+    searchInput.placeholder = "Search code or section (e.g. IPC 420, BNS 303, 65B)…";
+    searchInput.setAttribute("aria-label", "Search Old vs New mappings");
+    searchInput.autocomplete = "off";
+    searchInput.value = compareSearchQuery;
+    searchWrap.appendChild(searchInput);
+
+    const countEl = document.createElement("span");
+    countEl.className = "library-card-count compare-count-pill";
+
+    const filterRow = document.createElement("div");
+    filterRow.className = "compare-filter-row";
+    filterRow.setAttribute("role", "group");
+    filterRow.setAttribute("aria-label", "Filter by law code");
+
+    const filterButtons = [];
+    const filterOptions = [{ key: "all", label: "All" }];
+    MAPPING_SPECS.forEach(function (spec) {
+      if (mappingCache && mappingCache[spec.code]) {
+        filterOptions.push({ key: spec.code, label: spec.code + " → " + spec.newCode });
+      }
+    });
+
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "compare-table-wrap";
+
+    const table = document.createElement("table");
+    table.className = "compare-table";
+
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    ["Law", "Old section (repealed)", "New section"].forEach(function (heading) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = heading;
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+
+    const tbody = document.createElement("tbody");
+
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+
+    filterOptions.forEach(function (opt) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "compare-filter-chip" + (compareCodeFilter === opt.key ? " active" : "");
+      btn.textContent = opt.label;
+      btn.setAttribute("aria-pressed", String(compareCodeFilter === opt.key));
+      btn.addEventListener("click", function () {
+        compareCodeFilter = opt.key;
+        filterButtons.forEach(function (entry) {
+          const isActive = entry.key === compareCodeFilter;
+          entry.btn.classList.toggle("active", isActive);
+          entry.btn.setAttribute("aria-pressed", String(isActive));
+        });
+        populateCompareTable(tbody, countEl, rows);
+      });
+      filterButtons.push({ key: opt.key, btn: btn });
+      filterRow.appendChild(btn);
+    });
+
+    searchInput.addEventListener("input", function () {
+      compareSearchQuery = searchInput.value;
+      populateCompareTable(tbody, countEl, rows);
+    });
+
+    toolbar.appendChild(searchWrap);
+    toolbar.appendChild(countEl);
+    libraryPageContent.appendChild(toolbar);
+    libraryPageContent.appendChild(filterRow);
+    libraryPageContent.appendChild(tableWrap);
+
+    populateCompareTable(tbody, countEl, rows);
+    libraryPage.scrollTop = 0;
+  }
+
+  async function openOldVsNewView() {
+    libraryView = "compare";
+    selectedTopic = null;
+    selectedActName = "";
+    selectedSectionKey = "";
+    libraryPage.classList.remove("is-root-view");
+
+    renderBreadcrumbs([
+      { label: "Law Library", onClick: renderLibraryTopics },
+      { label: "Old vs New" }
+    ]);
+
+    if (mappingCache) {
+      renderCompareView();
+      return;
+    }
+
+    clearLibraryContent();
+    const loadingBox = document.createElement("div");
+    loadingBox.className = "library-loading-box";
+    const loader = createLoadingIndicator();
+    if (loader.lastChild) loader.lastChild.textContent = "Loading Old vs New mappings…";
+    loadingBox.appendChild(loader);
+    libraryPageContent.appendChild(loadingBox);
+
+    try {
+      await loadMappingData();
+      if (libraryView === "compare") {
+        renderCompareView();
+      }
+    } catch (err) {
+      if (libraryView === "compare") {
+        const detail = err && err.message ? " (" + err.message + ")" : "";
+        const msg =
+          window.location.protocol === "file:"
+            ? "Cannot load " + MAPPING_FILE + " from a file:// URL. Open the app through your FastAPI server."
+            : "Could not load " + MAPPING_FILE + detail + ". Check that the file is served at /" + MAPPING_FILE + " and retry.";
+        showMappingNavError(msg, openOldVsNewView);
+      }
+    }
   }
 
   async function loadAndOpenTopic(topic) {
@@ -806,6 +1816,7 @@
     librarySearchQuery = "";
     visibleSectionsLimit = SECTIONS_PAGE_SIZE;
     allVisibleExpanded = false;
+    libraryPage.classList.remove("is-root-view");
 
     renderBreadcrumbs([
       { label: "Law Library", onClick: renderLibraryTopics },
@@ -1196,6 +2207,7 @@
         ? sectionKeyToOpen
         : "";
     allVisibleExpanded = false;
+    libraryPage.classList.remove("is-root-view");
 
     const crumbs = [
       { label: "Law Library", onClick: renderLibraryTopics },
@@ -1256,6 +2268,18 @@
     paneHeading.appendChild(paneCount);
     actsPane.appendChild(paneHeading);
 
+    if (topic.repealed || topic.key === "crime") {
+      const compareShortcut = document.createElement("button");
+      compareShortcut.type = "button";
+      compareShortcut.className = "library-compare-shortcut";
+      compareShortcut.appendChild(iconCompare());
+      const shortcutLabel = document.createElement("span");
+      shortcutLabel.textContent = "Old vs New";
+      compareShortcut.appendChild(shortcutLabel);
+      compareShortcut.addEventListener("click", openOldVsNewView);
+      actsPane.appendChild(compareShortcut);
+    }
+
     actNames.forEach(function (actName) {
       const secCount = countSectionsInObject(topicData[actName]);
       const parts = splitActYear(actName);
@@ -1284,6 +2308,11 @@
 
       btn.appendChild(nameEl);
       btn.appendChild(metaRow);
+
+      if (topic.repealed) {
+        btn.appendChild(createRepealedBadge(true));
+      }
+
       btn.addEventListener("click", function () {
         renderLibrarySplit(topic, actName, "");
       });
@@ -1328,6 +2357,10 @@
       titleRow.appendChild(titleEl);
       titleRow.appendChild(countPill);
       header.appendChild(titleRow);
+
+      if (topic.repealed) {
+        header.appendChild(createRepealedNotice());
+      }
 
       const controls = document.createElement("div");
       controls.className = "library-reader-controls";
@@ -1463,7 +2496,17 @@
     kickerRow.appendChild(secBadge);
     kickerRow.appendChild(sep);
     kickerRow.appendChild(actLabel);
+    if (topic.repealed) {
+      kickerRow.appendChild(createRepealedBadge(true));
+    }
     headingWrap.appendChild(kickerRow);
+
+    if (topic.repealed) {
+      const repealedNoteEl = document.createElement("p");
+      repealedNoteEl.className = "statute-repealed-note";
+      repealedNoteEl.textContent = REPEALED_NOTE_TEXT;
+      headingWrap.appendChild(repealedNoteEl);
+    }
 
     if (parsed.title) {
       const h2 = document.createElement("h2");
@@ -1472,7 +2515,13 @@
       headingWrap.appendChild(h2);
     }
 
+    const mappingSlot = document.createElement("div");
+    mappingSlot.className = "statute-mapping-slot";
+    mappingSlot.hidden = true;
+    headingWrap.appendChild(mappingSlot);
+
     card.appendChild(headingWrap);
+    attachMappingSlot(mappingSlot, actName, secKey, true);
 
     // Structured readable statute body (68ch max measure, #F4F7FF crisp ink)
     const bodyEl = document.createElement("div");
@@ -1617,10 +2666,13 @@
       const displayTitle = parsed.title || makeSectionPreview(rawText);
       const snippet = query ? buildSnippetForQuery(parsed.body || rawText, rawQuery || query) : "";
 
+      const itemWrap = document.createElement("div");
+      itemWrap.className = "library-index-item";
+      itemWrap.setAttribute("role", "listitem");
+
       const row = document.createElement("button");
       row.type = "button";
       row.className = "library-index-row";
-      row.setAttribute("role", "listitem");
 
       const numCol = document.createElement("span");
       numCol.className = "library-index-num";
@@ -1633,6 +2685,10 @@
       titleEl.className = "library-index-title";
       appendHighlightedText(titleEl, displayTitle, rawQuery || query);
       textCol.appendChild(titleEl);
+
+      if (topic.repealed) {
+        textCol.appendChild(createRepealedBadge(true));
+      }
 
       if (snippet) {
         const snipEl = document.createElement("span");
@@ -1655,7 +2711,17 @@
         renderLibrarySplit(topic, actName, secKey);
       });
 
-      indexPanel.appendChild(row);
+      itemWrap.appendChild(row);
+
+      if (detectMappingForAct(actName)) {
+        const mapSlot = document.createElement("div");
+        mapSlot.className = "library-index-mapping-slot";
+        mapSlot.hidden = true;
+        itemWrap.appendChild(mapSlot);
+        attachMappingSlot(mapSlot, actName, secKey, true);
+      }
+
+      indexPanel.appendChild(itemWrap);
     });
 
     container.appendChild(indexPanel);
@@ -1729,6 +2795,10 @@
       historyListEl.removeChild(historyListEl.firstChild);
     }
 
+    if (deleteAllChatsBtn) {
+      deleteAllChatsBtn.hidden = chats.length === 0;
+    }
+
     const filtered = chats.filter(function (chat) {
       if (historyFilter === "pinned" && !chat.pinned) return false;
       if (historyFilter === "topic" && activeTopicFilter && !getChatTopics(chat).has(activeTopicFilter)) {
@@ -1772,6 +2842,55 @@
       if (chat.id === activeChatId) row.classList.add("active");
       if (chat.pinned) row.classList.add("is-pinned");
 
+      if (editingChatId === chat.id) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "history-rename-input";
+        input.value = chat.title || "Conversation";
+        input.maxLength = MAX_CHAT_TITLE_LEN;
+        input.setAttribute("aria-label", "Rename chat");
+
+        let finished = false;
+        function commitRename(save) {
+          if (finished) return;
+          finished = true;
+          editingChatId = null;
+          if (save) {
+            const nextTitle = input.value.trim().replace(/\s+/g, " ").slice(0, MAX_CHAT_TITLE_LEN);
+            if (nextTitle) {
+              chat.title = nextTitle;
+              saveChats();
+            }
+          }
+          renderHistoryList();
+        }
+
+        input.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commitRename(true);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            commitRename(false);
+          }
+        });
+        input.addEventListener("blur", function () {
+          commitRename(true);
+        });
+        input.addEventListener("click", function (event) {
+          event.stopPropagation();
+        });
+
+        row.appendChild(input);
+        historyListEl.appendChild(row);
+        window.setTimeout(function () {
+          input.focus();
+          input.select();
+        }, 0);
+        return;
+      }
+
       const selectBtn = document.createElement("button");
       selectBtn.type = "button";
       selectBtn.className = "history-item-select";
@@ -1784,6 +2903,18 @@
 
       const actions = document.createElement("div");
       actions.className = "history-item-actions";
+
+      const renameBtn = document.createElement("button");
+      renameBtn.type = "button";
+      renameBtn.className = "history-action-btn";
+      renameBtn.setAttribute("aria-label", "Rename chat");
+      renameBtn.title = "Rename";
+      renameBtn.appendChild(iconPencil());
+      renameBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        editingChatId = chat.id;
+        renderHistoryList();
+      });
 
       const pinBtn = document.createElement("button");
       pinBtn.type = "button";
@@ -1806,6 +2937,7 @@
       delBtn.appendChild(iconTrash());
       delBtn.addEventListener("click", function (event) {
         event.stopPropagation();
+        if (editingChatId === chat.id) editingChatId = null;
         chats = chats.filter(function (c) {
           return c.id !== chat.id;
         });
@@ -1817,6 +2949,7 @@
         }
       });
 
+      actions.appendChild(renameBtn);
       actions.appendChild(pinBtn);
       actions.appendChild(delBtn);
 

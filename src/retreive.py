@@ -7,7 +7,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 USE_RERANK = False  # turn on for final tests and demos
 
 store = PineconeVectorStore(
-    index_name="specter",
+    index_name="specter-v2",
     embedding=GoogleGenerativeAIEmbeddings(
         model="gemini-embedding-001", output_dimensionality=768),
 )
